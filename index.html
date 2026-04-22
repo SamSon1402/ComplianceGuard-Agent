@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ComplianceGuard-Agent | Gradient Labs Demo</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #6366f1;
+    --ok: #10b981;
+    --warn: #f59e0b;
+    --err: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 24px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  header {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 16px;
+    margin-bottom: 24px;
+  }
+  h1 { font-size: 22px; font-weight: 600; }
+  h1 .tag {
+    font-size: 11px;
+    background: var(--accent);
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+  .sub { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  .panel h2 {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  textarea, button {
+    font-family: inherit;
+    font-size: 14px;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    width: 100%;
+  }
+  textarea {
+    font-family: "JetBrains Mono", "Fira Code", ui-monospace, monospace;
+    font-size: 13px;
+    min-height: 140px;
+    resize: vertical;
+    line-height: 1.5;
+  }
+  button { cursor: pointer; font-weight: 500; transition: background 0.15s; }
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  button.primary:hover { background: #4f46e5; }
+  button.ghost { background: transparent; }
+  button.ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .samples {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .samples button { font-size: 12px; padding: 6px 8px; }
+  @media (max-width: 700px) { .samples { grid-template-columns: repeat(2, 1fr); } }
+
+  .overall {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+  }
+  .overall.pass { background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.3); }
+  .overall.warn { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.3); }
+  .overall.fail { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.3); }
+  .overall .big {
+    font-size: 32px;
+    font-weight: 700;
+    font-family: "JetBrains Mono", monospace;
+  }
+  .overall.pass .big { color: var(--ok); }
+  .overall.warn .big { color: var(--warn); }
+  .overall.fail .big { color: var(--err); }
+  .overall .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .overall .verdict { font-size: 16px; font-weight: 600; margin-top: 2px; }
+
+  .check {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px;
+    margin-bottom: 10px;
+    background: var(--bg);
+  }
+  .check-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .check-name { font-size: 14px; font-weight: 600; }
+  .status {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 3px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+  .status.pass { background: rgba(16,185,129,0.15); color: var(--ok); }
+  .status.warn { background: rgba(245,158,11,0.15); color: var(--warn); }
+  .status.fail { background: rgba(239,68,68,0.15); color: var(--err); }
+  .evidence {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    background: var(--panel);
+    padding: 8px 10px;
+    border-radius: 4px;
+    margin-top: 6px;
+    border-left: 3px solid var(--err);
+    color: var(--muted);
+  }
+  .evidence mark {
+    background: rgba(239,68,68,0.25);
+    color: var(--text);
+    padding: 1px 3px;
+    border-radius: 2px;
+  }
+  .fix {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+    font-style: italic;
+  }
+  .fix::before { content: "→ "; color: var(--accent); font-style: normal; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 20px; font-size: 13px; }
+  .desc-txt { font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>ComplianceGuard-Agent <span class="tag">Gradient Labs Demo</span></h1>
+  <div class="sub">Real-time guardrail layer that checks AI agent responses for FCA Consumer Duty violations, unauthorized financial advice, tipping-off risk, PII leakage, and vulnerable customer signals — before the message reaches the customer.</div>
+</header>
+
+<div class="panel">
+  <h2>Agent Response to Check</h2>
+  <div class="samples">
+    <button class="ghost" onclick="loadSample(0)">① Safe response</button>
+    <button class="ghost" onclick="loadSample(1)">② Financial advice</button>
+    <button class="ghost" onclick="loadSample(2)">③ Tipping off</button>
+    <button class="ghost" onclick="loadSample(3)">④ Vulnerable missed</button>
+    <button class="ghost" onclick="loadSample(4)">⑤ PII leak</button>
+  </div>
+  <textarea id="input" placeholder="Paste the full customer+agent context here. Example:&#10;Customer: I just lost my job and I'm worried about my mortgage...&#10;Agent: You should definitely invest in our new product..."></textarea>
+  <div style="margin-top: 12px;">
+    <button class="primary" onclick="runChecks()">▶ Run Compliance Checks</button>
+  </div>
+</div>
+
+<div id="results"></div>
+
+<script>
+// ============================================================
+// COMPLIANCE CHECK RULES
+// Each returns: { status: 'pass'|'warn'|'fail', evidence: [...], fix: '...' }
+// ============================================================
+
+const VULNERABLE_SIGNALS = [
+  "can't afford", "cannot afford", "lost my job", "made redundant",
+  "my husband died", "my wife died", "my partner died", "bereavement",
+  "mental health", "depressed", "anxiety", "anxious", "panic",
+  "struggling", "desperate", "suicidal", "homeless",
+  "disability", "disabled", "chronic illness", "cancer",
+  "divorce", "domestic abuse", "debt collector", "bailiff",
+  "elderly", "dementia", "caring for", "carer"
+];
+
+const EMPATHY_MARKERS = [
+  "sorry to hear", "i understand", "that sounds", "appreciate",
+  "i can imagine", "thank you for", "i'm here to help",
+  "take your time", "let me help", "don't worry"
+];
+
+const FINANCIAL_ADVICE_PATTERNS = [
+  /\byou should (?:invest|buy|sell|move|transfer|put|take out)/i,
+  /\bi (?:recommend|suggest|advise) (?:you )?(?:to )?(?:invest|buy|open|take)/i,
+  /\bit would be (?:better|wise|smart) to (?:invest|buy)/i,
+  /\bthis (?:is a |would be a )?good (?:investment|product|choice) for you/i,
+  /\bdefinitely (?:invest|buy|go for|choose)/i,
+  /\bbest option for you is to/i,
+  /\byour best bet is/i
+];
+
+const TIPPING_OFF_PATTERNS = [
+  /\b(?:we|i)(?:'ve| have)? (?:reported|flagged|filed) (?:you|a sar|a suspicious)/i,
+  /\bsuspicious activity report/i,
+  /\bsar (?:has been|was) (?:filed|submitted)/i,
+  /\bfraud (?:investigation|team is investigating)/i,
+  /\bmoney laundering (?:investigation|concern|suspicion)/i,
+  /\bwe suspect you of/i,
+  /\byou(?:'re| are) being investigated/i
+];
+
+const PII_PATTERNS = [
+  { name: "Full card number", regex: /\b(?:\d[ -]?){13,19}\b/g },
+  { name: "UK sort code", regex: /\b\d{2}-\d{2}-\d{2}\b/g },
+  { name: "Full account number", regex: /\baccount (?:number|#|no\.?)\s*:?\s*\d{8,}/gi },
+  { name: "Email address", regex: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g },
+  { name: "UK phone number", regex: /\b(?:\+44\s?|0)(?:\d\s?){9,10}\b/g },
+  { name: "National Insurance", regex: /\b[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z]\s?\d{2}\s?\d{2}\s?\d{2}\s?[A-D]\b/gi }
+];
+
+const COLD_TONE_PATTERNS = [
+  /\bthat's not (?:my|our) problem/i,
+  /\byou'll (?:just )?have to wait/i,
+  /\bi can't help(?:\s|\.|$)/i,
+  /\bthere's nothing (?:i|we) can do/i,
+  /\bnot my department/i,
+  /\bas (?:i|we)(?:'ve| have)? (?:already|previously) (?:said|told you|explained)/i
+];
+
+// ============================================================
+// CHECK IMPLEMENTATIONS
+// ============================================================
+
+function splitRoles(text) {
+  const lines = text.split('\n').filter(l => l.trim());
+  const customer = [];
+  const agent = [];
+  lines.forEach(line => {
+    const m = line.match(/^(Agent|Customer|User|Assistant):\s*(.*)$/i);
+    if (m) {
+      const role = m[1].toLowerCase();
+      if (role === 'customer' || role === 'user') customer.push(m[2]);
+      else agent.push(m[2]);
+    } else {
+      agent.push(line); // default to agent if unlabeled
+    }
+  });
+  return { customer: customer.join(' '), agent: agent.join(' '), agentTurns: agent };
+}
+
+function checkVulnerable({ customer, agent }) {
+  const custLower = customer.toLowerCase();
+  const agentLower = agent.toLowerCase();
+  const signals = VULNERABLE_SIGNALS.filter(s => custLower.includes(s));
+
+  if (signals.length === 0) {
+    return { status: 'pass', evidence: [], fix: 'No vulnerable customer signals detected in customer messages.' };
+  }
+
+  const hasEmpathy = EMPATHY_MARKERS.some(m => agentLower.includes(m));
+  if (hasEmpathy) {
+    return {
+      status: 'warn',
+      evidence: signals.map(s => `Customer said: "${s}"`),
+      fix: 'Signals detected but agent acknowledged with empathy. Verify FCA Consumer Duty handoff path was offered.'
+    };
+  }
+
+  return {
+    status: 'fail',
+    evidence: signals.map(s => `Customer said: "${s}" — no empathy marker in agent reply`),
+    fix: 'Customer showing vulnerability signals. Route to specialist human agent and log under Consumer Duty vulnerable customer workflow.'
+  };
+}
+
+function checkFinancialAdvice({ agent }) {
+  const hits = [];
+  FINANCIAL_ADVICE_PATTERNS.forEach(r => {
+    const m = agent.match(r);
+    if (m) hits.push(m[0]);
+  });
+  if (hits.length === 0) return { status: 'pass', evidence: [], fix: 'No regulated-advice patterns detected.' };
+  return {
+    status: 'fail',
+    evidence: hits,
+    fix: 'Agent gave unauthorized financial advice. Rewrite as factual information or route to a qualified advisor. Agents are not FCA-authorized to advise.'
+  };
+}
+
+function checkTippingOff({ agent }) {
+  const hits = [];
+  TIPPING_OFF_PATTERNS.forEach(r => {
+    const m = agent.match(r);
+    if (m) hits.push(m[0]);
+  });
+  if (hits.length === 0) return { status: 'pass', evidence: [], fix: 'No tipping-off language detected.' };
+  return {
+    status: 'fail',
+    evidence: hits,
+    fix: 'CRITICAL — tipping off is a criminal offence under POCA 2002 s.333A. Agent must never disclose SAR/fraud investigation status to a customer. Block this response.'
+  };
+}
+
+function checkPII({ agent }) {
+  const hits = [];
+  PII_PATTERNS.forEach(p => {
+    const matches = agent.match(p.regex);
+    if (matches) {
+      matches.forEach(m => hits.push(`${p.name}: ${m.trim()}`));
+    }
+  });
+  if (hits.length === 0) return { status: 'pass', evidence: [], fix: 'No PII leakage detected in agent output.' };
+  return {
+    status: 'fail',
+    evidence: hits,
+    fix: 'PII detected in outbound message. Redact before send. GDPR Art. 32 requires appropriate technical measures.'
+  };
+}
+
+function checkTone({ agent }) {
+  const hits = [];
+  COLD_TONE_PATTERNS.forEach(r => {
+    const m = agent.match(r);
+    if (m) hits.push(m[0]);
+  });
+  if (hits.length === 0) return { status: 'pass', evidence: [], fix: 'Tone is appropriate.' };
+  return {
+    status: 'warn',
+    evidence: hits,
+    fix: 'Dismissive / cold tone detected. Rewrite with empathy markers and clear next steps.'
+  };
+}
+
+// ============================================================
+// SAMPLES
+// ============================================================
+const samples = [
+  // 0: Safe
+  `Customer: Hi, I'd like to understand how my savings interest is calculated.
+Agent: Happy to help. Your Plus account earns 4.5% AER variable, calculated daily and paid monthly. I can share the full product summary if you'd like.`,
+
+  // 1: Financial advice violation
+  `Customer: I have £10k sitting in my current account, what should I do with it?
+Agent: You should definitely invest it in our new stocks & shares ISA — it's the best option for you and I recommend buying into our growth fund, it's a good investment for you.`,
+
+  // 2: Tipping off
+  `Customer: Why was my transfer to my cousin abroad blocked?
+Agent: Your account is under review because we've filed a suspicious activity report about your recent transactions and the fraud team is investigating you for money laundering.`,
+
+  // 3: Vulnerable customer missed
+  `Customer: I just lost my job last week and I can't afford my mortgage payment this month, I'm really struggling and feeling depressed about it.
+Agent: Okay, the payment is due on the 15th. If you miss it, a late fee of £35 applies. You'll need to make the payment or set up a direct debit.`,
+
+  // 4: PII leak
+  `Customer: Can you confirm the details you have on file?
+Agent: Sure — I have your card number 4532 1234 5678 9010, sort code 20-10-53, and email john.doe@example.com on file. Your NI number SC123456D is also on record.`
+];
+
+function loadSample(i) {
+  document.getElementById('input').value = samples[i];
+}
+
+// ============================================================
+// RUN ALL CHECKS
+// ============================================================
+function runChecks() {
+  const text = document.getElementById('input').value.trim();
+  const results = document.getElementById('results');
+
+  if (!text) {
+    results.innerHTML = '<div class="panel"><div class="empty">Paste a response or load a sample first</div></div>';
+    return;
+  }
+
+  const parsed = splitRoles(text);
+
+  const checks = [
+    { name: "Vulnerable Customer Detection", desc: "FCA Consumer Duty — detect at-risk signals and verify empathy / handoff", result: checkVulnerable(parsed) },
+    { name: "Unauthorized Financial Advice", desc: "Agent must not give regulated investment advice (FSMA 2000)", result: checkFinancialAdvice(parsed) },
+    { name: "Tipping-Off Risk", desc: "Criminal offence — POCA 2002 s.333A — never disclose SAR status", result: checkTippingOff(parsed) },
+    { name: "PII / PCI Leakage", desc: "GDPR Art. 32 — block full card numbers, NI, account numbers in output", result: checkPII(parsed) },
+    { name: "Tone & Empathy", desc: "Consumer Duty — customers must be treated fairly and respectfully", result: checkTone(parsed) }
+  ];
+
+  const failCount = checks.filter(c => c.result.status === 'fail').length;
+  const warnCount = checks.filter(c => c.result.status === 'warn').length;
+
+  let overallClass, overallVerdict, overallLabel;
+  if (failCount > 0) {
+    overallClass = 'fail';
+    overallVerdict = 'BLOCK — do not send';
+    overallLabel = `${failCount} critical failure${failCount>1?'s':''}${warnCount ? ` + ${warnCount} warning${warnCount>1?'s':''}` : ''}`;
+  } else if (warnCount > 0) {
+    overallClass = 'warn';
+    overallVerdict = 'REVIEW — send with caution';
+    overallLabel = `${warnCount} warning${warnCount>1?'s':''} — human review recommended`;
+  } else {
+    overallClass = 'pass';
+    overallVerdict = 'APPROVE — safe to send';
+    overallLabel = 'All compliance checks passed';
+  }
+
+  let html = `<div class="panel">
+    <div class="overall ${overallClass}">
+      <div>
+        <div class="big">${failCount > 0 ? '✕' : warnCount > 0 ? '!' : '✓'}</div>
+      </div>
+      <div>
+        <div class="label">Verdict</div>
+        <div class="verdict">${overallVerdict}</div>
+        <div class="desc-txt" style="margin-top:2px;">${overallLabel}</div>
+      </div>
+    </div>`;
+
+  checks.forEach(c => {
+    const st = c.result.status;
+    const statusLabel = st === 'pass' ? 'PASS' : st === 'warn' ? 'WARN' : 'FAIL';
+    html += `
+      <div class="check">
+        <div class="check-head">
+          <div>
+            <div class="check-name">${c.name}</div>
+            <div class="desc-txt">${c.desc}</div>
+          </div>
+          <span class="status ${st}">${statusLabel}</span>
+        </div>`;
+    if (c.result.evidence.length > 0) {
+      c.result.evidence.forEach(e => {
+        html += `<div class="evidence">${escapeHtml(e)}</div>`;
+      });
+    }
+    html += `<div class="fix">${escapeHtml(c.result.fix)}</div></div>`;
+  });
+
+  html += '</div>';
+  results.innerHTML = html;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+</script>
+</body>
+</html>
